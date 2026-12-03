@@ -148,3 +148,37 @@ test('reports a failed forward', async () => {
   res = await submit(valid);
   assert.equal(res.status, 502);
 });
+
+const game = {
+  email: 'qa@example.com', message: '연결 확인', 'cf-turnstile-response': 'tok',
+  game_request: 'support', request_id: 'deadbeef-9b70-4f7f-bd11-612957bb3615',
+  privacy_consent: 'yes', account: '테스트 대상',
+};
+test('game inbox gets the same reference shown to the requester', async () => {
+  for (const kind of ['support', 'delete-account']) {
+    const res = await submit({ ...game, game_request: kind, delete_consent: 'yes' });
+    assert.equal(res.status, 200);
+    const result = await res.json();
+    assert.equal(result.reference, 'SG-' + (kind === 'support' ? 'I-' : 'D-') + game.request_id.toUpperCase());
+    assert.match(calls.at(-1).init.body.get('message'), new RegExp(result.reference));
+    assert.equal(calls.at(-1).init.body.get('email'), game.email);
+  }
+});
+test('game deletion requires confirmation and remains accessible with a lost ID', async () => {
+  assert.equal((await submit({ ...game, game_request: 'delete-account' })).status, 400);
+  assert.equal((await submit({ ...game, privacy_consent: '' })).status, 400);
+  assert.equal((await submit({ ...game, request_id: 'bad' })).status, 400);
+  assert.equal((await submit({ ...game, game_request: '__proto__' })).status, 400);
+  assert.equal((await submit({ ...game, message: '' })).status, 400);
+  assert.equal(calls.length, 0);
+  assert.equal((await submit({ ...game, game_request: 'delete-account', message: '', account: '', delete_consent: 'yes' })).status, 200);
+});
+test('game never displays a receipt for a honeypot, sign-in page or ambiguous success', async () => {
+  assert.deepEqual(await (await submit({ ...game, honeypot: 'x' })).json(), { ok: true });
+  for (const payload of ['<html>Sign in</html>', '{}', '{"result":"error"}']) {
+    forwardResponse = () => new Response(payload);
+    const response = await submit(game);
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).reference, undefined);
+  }
+});

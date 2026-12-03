@@ -1,6 +1,8 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { buildSamgukHelp } from './build-samguk-help.mjs';
+
 const root = process.cwd();
 const srcDir = resolve(root, 'src');
 const distDir = resolve(root, 'dist');
@@ -27,6 +29,7 @@ if (!siteKey) {
 rmSync(distDir, { recursive: true, force: true });
 mkdirSync(distDir, { recursive: true });
 cpSync(srcDir, distDir, { recursive: true });
+buildSamgukHelp(root, distDir);
 
 for (const file of htmlFiles(distDir)) {
   const html = readFileSync(file, 'utf8');

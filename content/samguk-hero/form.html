@@ -1,0 +1,20 @@
+<noscript><p>온라인 양식을 이용하려면 자바스크립트를 켜 주세요. 이메일 또는 전화로도 신청할 수 있습니다.</p></noscript>
+<form id="request" action="/api/contact" method="post" data-kind="{{kind}}">
+  <label for="email">답변받을 이메일 <small>필수</small></label>
+  <input type="email" id="email" name="email" autocomplete="email" maxlength="254" required>
+  <label for="account">플레이어 ID 또는 닉네임 <small>선택</small></label>
+  <input id="account" name="account" maxlength="100" aria-describedby="account-help">
+  <p class="hint" id="account-help">계정 정보를 모르거나 기기를 잃어버렸어도 접수할 수 있습니다.</p>
+  <label for="message">{{message_label}}</label><textarea id="message" name="message" maxlength="3000" rows="4" {{required}}></textarea>
+  <p class="hint">비밀번호, 인증 코드, 결제 영수증 원본, 신분증은 입력하지 마세요.</p>
+  <div class="trap" aria-hidden="true" inert><label>Website<input name="honeypot" tabindex="-1" autocomplete="off"></label></div>
+  <label class="check"><input type="checkbox" name="privacy_consent" value="yes" required>
+    <span>문의 처리와 회신을 위해 이메일과 작성 내용을 수집·이용하는 데 동의합니다. 보관 기간은 <a href="/samguk-hero/privacy/#support" target="_blank" rel="noopener">개인정보처리방침</a>에서 확인할 수 있습니다. 동의를 거부할 수 있으며 이 경우 온라인 접수가 어렵습니다.</span></label>
+  {{delete_consent}}
+  <div class="cf-turnstile" data-sitekey="__TURNSTILE_SITE_KEY__" data-action="contact" data-theme="light" data-size="flexible" data-language="ko"></div>
+  <p id="error" class="error" role="alert" hidden></p>
+  <button type="submit">{{button}}</button>
+</form>
+<section id="received" class="result" tabindex="-1" hidden aria-live="polite"><h2>{{success}}</h2>
+  <p>접수번호 <strong id="reference"></strong></p><p>{{next}}</p></section>
+<p class="fallback">양식을 사용할 수 없으면 <a href="mailto:hyeonq@doffamin.site?subject={{email_subject}}">이메일로 {{button}}</a> 또는 <a href="tel:05065032408">전화로 문의</a>할 수 있습니다.</p>

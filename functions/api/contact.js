@@ -44,6 +44,24 @@ export async function onRequest({ request, env }) {
     return json({ ok: true });
   }
 
+  let reference;
+  if (fields.gameRequest) {
+    const kinds = { support: ['I', '고객 문의'], 'delete-account': ['D', '계정 삭제 요청'] };
+    if (!Object.hasOwn(kinds, fields.gameRequest) ||
+        !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(fields.requestId) ||
+        fields.privacyConsent !== 'yes' || (fields.gameRequest === 'delete-account' && fields.deleteConsent !== 'yes') ||
+        fields.account.length > 100 || /[\r\n]/.test(fields.account) || fields.message.length > 3000 ||
+        (fields.gameRequest === 'support' && !fields.message)) {
+      return json({ ok: false, error: 'invalid_fields' }, 400);
+    }
+    const [prefix, label] = kinds[fields.gameRequest];
+    reference = 'SG-' + prefix + '-' + fields.requestId.toUpperCase();
+    // The same number travels to the operator and survives a network retry.
+    fields.name = '삼국 히어로 ' + label;
+    fields.message = [fields.name, '접수번호 ' + reference,
+      ...(fields.account ? ['계정 단서 ' + fields.account] : []), fields.message].filter(Boolean).join('\n');
+  }
+
   const invalid = validate(fields);
   if (invalid.length) {
     return json({ ok: false, error: 'invalid_fields', fields: invalid }, 400);
@@ -69,7 +87,7 @@ export async function onRequest({ request, env }) {
     return json({ ok: false, error: 'forward_failed' }, 502);
   }
 
-  return json({ ok: true });
+  return json(reference ? { ok: true, reference } : { ok: true });
 }
 
 async function readFields(request) {
@@ -82,6 +100,11 @@ async function readFields(request) {
   }
   const str = value => (typeof value === 'string' ? value.trim() : '');
   return {
+    gameRequest: str(raw.game_request),
+    requestId: str(raw.request_id),
+    privacyConsent: str(raw.privacy_consent),
+    deleteConsent: str(raw.delete_consent),
+    account: str(raw.account),
     name: str(raw.name),
     email: str(raw.email),
     message: str(raw.message),
@@ -128,7 +151,7 @@ async function verifyTurnstile({ secret, token, ip, hostname }) {
   return { ok: true };
 }
 
-async function forward(env, { name, email, message }) {
+async function forward(env, { name, email, message, gameRequest }) {
   // Apps Script reads these from e.parameters; only the three form fields are passed on.
   const body = new URLSearchParams({ name, email, message });
   if (env.CONTACT_FORWARD_TOKEN) body.set('token', env.CONTACT_FORWARD_TOKEN);
@@ -151,6 +174,10 @@ async function forward(env, { name, email, message }) {
       result = JSON.parse(text);
     } catch {
       // Non-JSON body: treat a 2xx as delivered.
+    }
+    if (gameRequest && result?.result !== 'success') {
+      console.error('contact: game intake was not acknowledged');
+      return false;
     }
     if (result && result.result === 'error') {
       console.error('contact: Apps Script reported an error');
