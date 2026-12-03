@@ -175,7 +175,11 @@ async function forward(env, { name, email, message, gameRequest }) {
     } catch {
       // Non-JSON body: treat a 2xx as delivered.
     }
-    if (gameRequest && result?.result !== 'success') {
+    // The deployed mailer returns this exact text only after recording and sending.
+    const recorded = result?.result === 'success' ||
+      (res.headers.get('content-type')?.split(';')[0].trim() === 'text/plain' &&
+        text.trim() === 'Thank you for submitting');
+    if (gameRequest && !recorded) {
       console.error('contact: game intake was not acknowledged');
       return false;
     }

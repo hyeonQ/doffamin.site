@@ -182,3 +182,12 @@ test('game never displays a receipt for a honeypot, sign-in page or ambiguous su
     assert.equal((await response.json()).reference, undefined);
   }
 });
+
+test('accepts the deployed Apps Script text acknowledgement only on its declared content type', async () => {
+  forwardResponse = () => new Response('Thank you for submitting', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  assert.equal((await (await submit(game)).json()).reference, 'SG-I-' + game.request_id.toUpperCase());
+  forwardResponse = () => new Response('Thank you for submitting', { headers: { 'content-type': 'text/html' } });
+  assert.equal((await submit(game)).status, 502);
+  forwardResponse = () => new Response('Please sign in');
+  assert.equal((await submit(game)).status, 502);
+});
