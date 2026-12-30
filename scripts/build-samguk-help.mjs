@@ -8,6 +8,7 @@ const pages = {
   privacy: { title: '개인정보처리방침' },
 };
 const labels = {
+  en: { lang: 'en', game: 'Three Kingdoms Hero', support: 'Support', deletion: 'Delete account', terms: 'Terms of Service', privacy: 'Privacy Policy', rates: 'Recruitment rates', owner: 'Representative Hyeon-gyu Lee', prefix: 'en/' },
   ko: { lang: 'ko', game: '삼국 히어로', support: '고객지원', deletion: '계정 삭제', terms: '이용약관', privacy: '개인정보처리방침', rates: '모집 확률', owner: '대표 이현규', prefix: '' },
   ja: { lang: 'ja', game: '三国ヒーロー', support: 'サポート', deletion: 'アカウント削除', terms: 'オンラインアカウント利用規約', privacy: 'プライバシーポリシー', rates: '提供割合', owner: '代表 이현규', prefix: 'ja/' },
   'zh-tw': { lang: 'zh-Hant', game: '三國英雄', support: '客服', deletion: '刪除帳號', terms: '線上帳號服務條款', privacy: '隱私權政策', rates: '招募機率', owner: '代表人 이현규', prefix: 'zh-tw/' },
@@ -32,7 +33,7 @@ export function buildSamgukHelp(root, dist) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'index.html'), render(layout, { ...labels.ko, ...page, content: read(kind), form, scripts }));
   }
-  for (const locale of ['ja', 'zh-tw']) {
+  for (const locale of ['ja', 'zh-tw', 'en']) {
     const language = labels[locale];
     for (const kind of ['terms', 'privacy']) {
       const dir = join(dist, 'samguk-hero', locale, kind);
